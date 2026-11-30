@@ -607,6 +607,9 @@ public class SuperAdminController {
                 .landingBlogsEnabled(systemSettingService.getBooleanValueOrDefault("landingBlogsEnabled", true))
                 .incompleteProfilePopupEnabled(systemSettingService.getBooleanValueOrDefault(
                         "incompleteProfilePopupEnabled", false))
+                .workshopsEnabled(systemSettingService.getBooleanValueOrDefault("workshopsEnabled", true))
+                .workshopPaymentsEnabled(systemSettingService.getBooleanValueOrDefault(
+                        "workshopPaymentsEnabled", false))
                 // Other settings (hardcoded defaults, can be extended to read from DB)
                 .platformName(systemSettingService.getValueOrDefault("platformName", "iCastar"))
                 .platformEmail(systemSettingService.getValueOrDefault("platformEmail", "support@icastar.com"))

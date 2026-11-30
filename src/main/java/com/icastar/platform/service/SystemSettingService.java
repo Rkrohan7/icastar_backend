@@ -29,6 +29,8 @@ public class SystemSettingService {
             "landingSuccessfulAuditions",
             "landingSuccessRate",
             "landingBlogsEnabled",
+            "workshopsEnabled",
+            "workshopPaymentsEnabled",
             "incompleteProfilePopupEnabled",
             // General settings
             "platformName",

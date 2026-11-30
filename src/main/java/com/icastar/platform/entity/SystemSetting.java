@@ -60,4 +60,5 @@ public class SystemSetting {
     public static final String CATEGORY_REGISTRATION = "REGISTRATION";
     public static final String CATEGORY_JOB = "JOB";
     public static final String CATEGORY_NOTIFICATION = "NOTIFICATION";
+    public static final String CATEGORY_WORKSHOPS = "WORKSHOPS";
 }

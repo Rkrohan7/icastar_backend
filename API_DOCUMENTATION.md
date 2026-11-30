@@ -459,3 +459,55 @@ The artist profile responses include `frontProfilePhoto`, `leftProfilePhoto`, an
 5. **Sorting**: Use `sortBy` and `sortDir` parameters for custom sorting
 
 All APIs support comprehensive filtering, pagination, and search capabilities as requested.
+
+## Workshop APIs
+
+The workshop endpoints are available under the `/api` context path. Admin routes
+require an admin JWT. Public workshop listing and registration do not require
+authentication. Workshop fees default to INR 1,499 when omitted.
+
+### Public
+
+- `GET /api/public/workshops` returns
+  `data: { "workshopsEnabled": true, "paymentsEnabled": false, "items": [] }`.
+  Items contain published workshops with `showOnLanding: true`; when workshops
+  are disabled, `items` is empty.
+- `POST /api/public/workshops/{id}/registrations` accepts
+  `{"fullName":"...","email":"...","mobile":"..."}`. A free registration
+  returns `data: { "registrationId": 123, "paymentRequired": false }`; a paid
+  registration returns `data: { "registrationId": 123, "paymentRequired": true,
+  "checkoutUrl": "https://..." }`. The amount is always read from the workshop
+  record. Registration is rejected after its deadline or when capacity is full.
+- `POST /api/public/workshops/payments/webhook` accepts Razorpay's raw webhook
+  body and `X-Razorpay-Signature` header. Configure `RAZORPAY_WEBHOOK_SECRET`
+  in backend secret storage; webhook signatures are verified before payment
+  status is changed.
+
+### Admin
+
+- `GET /api/admin/workshops` and `GET /api/admin/workshops/{id}` list workshops.
+- `POST /api/admin/workshops` creates a workshop; `GET/PUT/DELETE
+  /api/admin/workshops/{id}` read, update, and delete one. Responses use
+  `id`, `title`, `description`, `learningOutcomes` (string array),
+  `durationDays`, `mode` (`ONLINE`, `OFFLINE`, or `HYBRID`), `startAt`, `endAt`,
+  `registrationDeadline`, `venue`, `city`, `onlinePlatform`, `instructorName`,
+  `language`, `targetAudience`, `prerequisites`, `feeAmount`, `capacity`,
+  `coverImageUrl`, `status` (`DRAFT` or `PUBLISHED`), `showOnLanding`, and
+  `registeredCount`.
+- Create/update request bodies use those same fields. `feeAmount` defaults to
+  INR 1,499, `status` defaults to `DRAFT`, and `showOnLanding` defaults to true.
+- `PATCH /api/admin/workshops/{id}/publish` accepts `{"published":true}`.
+- `DELETE /api/admin/workshops/{id}` deletes a workshop only if it has no
+  registrations, preserving payment/registration history.
+- `GET /api/admin/workshops/{id}/registrations` lists registrations and payment
+  statuses.
+- `GET /api/admin/config` returns boolean `workshopsEnabled` and
+  `workshopPaymentsEnabled`. `PUT /api/admin/config` accepts
+  `{"key":"workshopsEnabled","value":"false","category":"WORKSHOPS"}` or the
+  corresponding `workshopPaymentsEnabled` key. Values may be JSON booleans or
+  `"true"`/`"false"` strings.
+
+Workshop payments use Razorpay Payment Links, created server-side. Set
+`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` in the
+backend deployment environment. Do not expose the key secret or webhook secret
+to the frontend. Payments are disabled by default until the admin enables them.

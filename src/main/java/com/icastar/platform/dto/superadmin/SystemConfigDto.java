@@ -23,6 +23,8 @@ public class SystemConfigDto {
     private Integer landingSuccessRate;
     private Boolean landingBlogsEnabled;
     private Boolean incompleteProfilePopupEnabled;
+    private Boolean workshopsEnabled;
+    private Boolean workshopPaymentsEnabled;
 
     // General Settings
     private String platformName;
