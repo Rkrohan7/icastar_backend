@@ -384,10 +384,11 @@ All APIs return responses in the following format:
 
 ## Authentication
 
-To get a JWT token for testing, first request a login OTP, then verify it:
+Sign in with an email address and password to receive a JWT. Sign-in does not
+send an email OTP; email OTP verification is used for signup only.
 
 ```bash
-curl -X POST "http://localhost:8080/api/auth/login/otp/request" \
+curl -X POST "http://localhost:8080/api/auth/login" \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
@@ -395,18 +396,9 @@ curl -X POST "http://localhost:8080/api/auth/login/otp/request" \
   }'
 ```
 
-Use the returned `challengeId` and the OTP sent by email:
-
-```bash
-curl -X POST "http://localhost:8080/api/auth/login/otp/verify" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "challengeId": "<challenge-id>",
-    "otp": "<email-otp>"
-  }'
-```
-
-Replace `<your-jwt-token>` in the curl commands with the token from the verification response.
+Use the token from the login response as `<your-jwt-token>` in the authenticated
+curl commands below. Signup continues to use the registration verification
+endpoints documented in the README.
 
 ---
 

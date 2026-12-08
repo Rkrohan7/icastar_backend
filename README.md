@@ -181,14 +181,14 @@ The platform supports multiple artist types with their specific fields. The `Dan
 - `POST /api/auth/register/verification/request` - Start signup and send an email OTP
 - `POST /api/auth/register/verification/verify` - Verify the signup email OTP and create the account
 - `POST /api/auth/register/verification/resend` - Resend the signup email OTP (`channel: "email"`)
-- `POST /api/auth/login/otp/request` - Check credentials and send email login OTP
-- `POST /api/auth/login/otp/verify` - Verify login OTP and receive a JWT
-- `POST /api/auth/login/otp/resend` - Resend login OTP
+- `POST /api/auth/login` - Sign in with email and password and receive a JWT (no email OTP)
 
-Legacy `/api/auth/login`, `/api/auth/register`, `/api/auth/otp/send`, and
-`/api/auth/otp/verify` no longer issue credentials or create accounts; use the
-verification flow above. Configure `MSG91_AUTH_KEY` and `MSG91_OTP_TEMPLATE_ID`
-on the backend only if SMS delivery is needed for other application features.
+Login OTP endpoints (`/api/auth/login/otp/request`, `/verify`, and `/resend`)
+are disabled. Email OTP verification remains required for signup. Legacy
+`/api/auth/register`, `/api/auth/otp/send`, and `/api/auth/otp/verify` do not
+create accounts or issue credentials. Configure `MSG91_AUTH_KEY` and
+`MSG91_OTP_TEMPLATE_ID` on the backend only if SMS delivery is needed for other
+application features.
 
 ### Admin account management
 

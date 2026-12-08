@@ -164,7 +164,7 @@ public class AuthVerificationService {
     }
 
     @Transactional(noRollbackFor = AuthFlowException.class)
-    public String requestLogin(String requestedEmail, String password) {
+    public User authenticateLogin(String requestedEmail, String password) {
         String email = normalizeEmail(requestedEmail);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new AuthFlowException(HttpStatus.UNAUTHORIZED, "Invalid email or password."));
@@ -185,57 +185,10 @@ public class AuthVerificationService {
             throw new AuthFlowException(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
         }
 
-        enforceRequestRateLimit(email, user.getMobile(), AuthVerificationChallenge.Intent.LOGIN);
-        String otp = generateOtp();
-        AuthVerificationChallenge challenge = new AuthVerificationChallenge();
-        challenge.setChallengeId(UUID.randomUUID().toString());
-        challenge.setIntent(AuthVerificationChallenge.Intent.LOGIN);
-        challenge.setEmail(email);
-        challenge.setMobile(user.getMobile());
-        challenge.setEmailOtpHash(passwordEncoder.encode(otp));
-        challenge.setExpiresAt(LocalDateTime.now().plusMinutes(otpExpirationMinutes));
-        challenge.setAttempts(0);
-        challenge.setResendCount(0);
-        challengeRepository.save(challenge);
-        try {
-            emailService.sendAuthenticationOtpEmail(email, otp);
-        } catch (RuntimeException e) {
-            challenge.setConsumedAt(LocalDateTime.now());
-            challengeRepository.save(challenge);
-            throw new AuthFlowException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Unable to send login verification code. Please try again.");
-        }
-        return challenge.getChallengeId();
-    }
-
-    @Transactional(noRollbackFor = AuthFlowException.class)
-    public Optional<User> verifyLogin(String challengeId, String otp) {
-        AuthVerificationChallenge challenge = findUsableChallenge(
-                challengeId, AuthVerificationChallenge.Intent.LOGIN);
-        if (!incrementAttemptOrClose(challenge)) {
-            challengeRepository.save(challenge);
-            return Optional.empty();
-        }
-        if (!passwordEncoder.matches(otp, challenge.getEmailOtpHash())) {
-            closeIfAttemptsExhausted(challenge);
-            challengeRepository.save(challenge);
-            return Optional.empty();
-        }
-
-        User user = userRepository.findByEmail(challenge.getEmail())
-                .orElseThrow(() -> new AuthFlowException(HttpStatus.UNAUTHORIZED, "Invalid login challenge."));
-        if (user.getStatus() != User.UserStatus.ACTIVE) {
-            challenge.setConsumedAt(LocalDateTime.now());
-            challengeRepository.save(challenge);
-            throw new AuthFlowException(HttpStatus.FORBIDDEN, "Account is not active. Please contact support.");
-        }
-
-        challenge.setConsumedAt(LocalDateTime.now());
         user.setLastLogin(LocalDateTime.now());
         user.setFailedLoginAttempts(0);
         user.setAccountLockedUntil(null);
-        challengeRepository.save(challenge);
-        return Optional.of(userRepository.save(user));
+        return userRepository.save(user);
     }
 
     @Transactional(noRollbackFor = AuthFlowException.class)
@@ -259,25 +212,6 @@ public class AuthVerificationService {
         } catch (RuntimeException e) {
             throw new AuthFlowException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Unable to resend verification code. Please try again.");
-        }
-    }
-
-    @Transactional(noRollbackFor = AuthFlowException.class)
-    public void resendLogin(String challengeId) {
-        AuthVerificationChallenge challenge = findUsableChallenge(
-                challengeId, AuthVerificationChallenge.Intent.LOGIN);
-        checkResendLimits(challenge);
-        String otp = generateOtp();
-        challenge.setEmailOtpHash(passwordEncoder.encode(otp));
-        challenge.setResendCount(challenge.getResendCount() + 1);
-        challenge.setLastResendAt(LocalDateTime.now());
-        challenge.setExpiresAt(LocalDateTime.now().plusMinutes(otpExpirationMinutes));
-        challengeRepository.save(challenge);
-        try {
-            emailService.sendAuthenticationOtpEmail(challenge.getEmail(), otp);
-        } catch (RuntimeException e) {
-            throw new AuthFlowException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Unable to resend login verification code. Please try again.");
         }
     }
 

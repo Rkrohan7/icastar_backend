@@ -168,55 +168,13 @@ public class AuthController {
     }
 
     @PostMapping("/login/otp/request")
-    public ResponseEntity<Map<String, Object>> requestLoginOtp(
-            @Valid @RequestBody com.icastar.platform.dto.auth.AuthVerificationDtos.LoginOtpRequest request) {
-        try {
-            String challengeId = authVerificationService.requestLogin(request.getEmail(), request.getPassword());
-            return ResponseEntity.ok(Map.of(
-                    "success", true,
-                    "data", Map.of("challengeId", challengeId)));
-        } catch (AuthFlowException e) {
-            return authFlowError(e);
-        } catch (Exception e) {
-            log.error("Failed to start login OTP verification", e);
-            return serviceUnavailable("Unable to send login verification code. Please try again.");
-        }
+    public ResponseEntity<Map<String, Object>> requestLoginOtp() {
+        return loginOtpFlowDisabled();
     }
 
     @PostMapping("/login/otp/verify")
-    public ResponseEntity<Map<String, Object>> verifyLoginOtp(
-            @Valid @RequestBody com.icastar.platform.dto.auth.AuthVerificationDtos.LoginVerifyRequest request) {
-        try {
-            User user = authVerificationService.verifyLogin(request.getChallengeId(), request.getOtp()).orElse(null);
-            if (user == null) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
-                        "success", false,
-                        "message", "Invalid verification code or maximum attempts reached."));
-            }
-            List<AdminUserDto.PermissionDto> permissions = user.getRole() != User.UserRole.ADMIN
-                    ? List.of() : effectiveAdminPermissions(user);
-            Map<String, Object> claims = new HashMap<>();
-            claims.put("role", user.getRole().name());
-            if (user.getRole() == User.UserRole.ADMIN) {
-                claims.put("adminRole", user.getAdminRole().name());
-                claims.put("permissions", permissions.stream()
-                        .map(permission -> permission.getPermissionType().name()
-                                + ":" + permission.getPermissionLevel().name())
-                        .toList());
-            }
-            String token = jwtTokenProvider.generateTokenFromUsername(user.getEmail(), claims);
-            AuthResponseDto authResponse = new AuthResponseDto(token, user);
-            authResponse.setPermissions(permissions);
-            return ResponseEntity.ok(Map.of(
-                    "success", true,
-                    "message", "Login successful",
-                    "data", authResponse));
-        } catch (AuthFlowException e) {
-            return authFlowError(e);
-        } catch (Exception e) {
-            log.error("Failed to verify login OTP", e);
-            return serviceUnavailable("Unable to complete login. Please try again.");
-        }
+    public ResponseEntity<Map<String, Object>> verifyLoginOtp() {
+        return loginOtpFlowDisabled();
     }
 
     private List<AdminUserDto.PermissionDto> effectiveAdminPermissions(User user) {
@@ -234,17 +192,8 @@ public class AuthController {
     }
 
     @PostMapping("/login/otp/resend")
-    public ResponseEntity<Map<String, Object>> resendLoginOtp(
-            @Valid @RequestBody com.icastar.platform.dto.auth.AuthVerificationDtos.LoginResendRequest request) {
-        try {
-            authVerificationService.resendLogin(request.getChallengeId());
-            return ResponseEntity.ok(Map.of("success", true, "message", "Login verification code resent."));
-        } catch (AuthFlowException e) {
-            return authFlowError(e);
-        } catch (Exception e) {
-            log.error("Failed to resend login OTP", e);
-            return serviceUnavailable("Unable to resend login verification code. Please try again.");
-        }
+    public ResponseEntity<Map<String, Object>> resendLoginOtp() {
+        return loginOtpFlowDisabled();
     }
 
 
@@ -627,7 +576,32 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> emailLogin(@Valid @RequestBody EmailLoginRequestDto request) {
-        return legacyAuthFlowDisabled();
+        try {
+            User user = authVerificationService.authenticateLogin(request.getEmail(), request.getPassword());
+            List<AdminUserDto.PermissionDto> permissions = user.getRole() != User.UserRole.ADMIN
+                    ? List.of() : effectiveAdminPermissions(user);
+            Map<String, Object> claims = new HashMap<>();
+            claims.put("role", user.getRole().name());
+            if (user.getRole() == User.UserRole.ADMIN) {
+                claims.put("adminRole", user.getAdminRole().name());
+                claims.put("permissions", permissions.stream()
+                        .map(permission -> permission.getPermissionType().name()
+                                + ":" + permission.getPermissionLevel().name())
+                        .toList());
+            }
+            String token = jwtTokenProvider.generateTokenFromUsername(user.getEmail(), claims);
+            AuthResponseDto authResponse = new AuthResponseDto(token, user);
+            authResponse.setPermissions(permissions);
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "Login successful",
+                    "data", authResponse));
+        } catch (AuthFlowException e) {
+            return authFlowError(e);
+        } catch (Exception e) {
+            log.error("Failed to sign in", e);
+            return serviceUnavailable("Unable to complete login. Please try again.");
+        }
     }
 
     @PostMapping("/register")
@@ -639,7 +613,14 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.GONE).body(Map.of(
                 "success", false,
                 "errorCode", "OTP_VERIFICATION_REQUIRED",
-                "message", "Use the OTP verification request and verify endpoints."));
+                "message", "Use registration verification to sign up, or /auth/login to sign in."));
+    }
+
+    private ResponseEntity<Map<String, Object>> loginOtpFlowDisabled() {
+        return ResponseEntity.status(HttpStatus.GONE).body(Map.of(
+                "success", false,
+                "errorCode", "LOGIN_OTP_DISABLED",
+                "message", "Sign in with email and password using /auth/login."));
     }
 
     private ResponseEntity<Map<String, Object>> authFlowError(AuthFlowException exception) {

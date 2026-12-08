@@ -19,6 +19,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -111,6 +112,26 @@ class AuthVerificationServicePasswordPolicyTest {
         verify(challengeRepository).save(challengeCaptor.capture());
         assertNull(challengeCaptor.getValue().getMobileOtpHash());
         verify(emailService).sendAuthenticationOtpEmail(eq("newuser@example.com"), anyString());
+    }
+
+    @Test
+    void authenticateLoginReturnsUserWithoutSendingOtp() {
+        User user = new User();
+        user.setEmail("user@example.com");
+        user.setPassword("password-hash");
+        user.setStatus(User.UserStatus.ACTIVE);
+        user.setFailedLoginAttempts(2);
+        when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("StrongPass1!", "password-hash")).thenReturn(true);
+        when(userRepository.save(user)).thenReturn(user);
+
+        User authenticatedUser = service.authenticateLogin("USER@example.com", "StrongPass1!");
+
+        assertEquals(user, authenticatedUser);
+        assertEquals(0, user.getFailedLoginAttempts());
+        assertNull(user.getAccountLockedUntil());
+        assertNotNull(authenticatedUser.getLastLogin());
+        verifyNoInteractions(challengeRepository, emailService);
     }
 
     @Test
