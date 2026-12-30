@@ -120,8 +120,9 @@ public interface JobRepository extends JpaRepository<Job, Long> {
     @Query(value = "SELECT j FROM Job j " +
            "LEFT JOIN FETCH j.recruiter r " +
            "LEFT JOIN FETCH r.recruiterProfile " +
-           "WHERE " +
+           "WHERE j.isActive = true AND j.deletedAt IS NULL AND " +
            "r.status = 'ACTIVE' AND r.accountStatus = 'ACTIVE' AND " +
+           "(:activeOnly = false OR j.applicationDeadline IS NULL OR j.applicationDeadline >= :currentDate) AND " +
            "(:searchTerm IS NULL OR " +
            "LOWER(j.title) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
            "LOWER(j.description) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
@@ -136,7 +137,9 @@ public interface JobRepository extends JpaRepository<Job, Long> {
            "(:isUrgent IS NULL OR j.isUrgent = :isUrgent) AND " +
            "(:isFeatured IS NULL OR j.isFeatured = :isFeatured)",
            countQuery = "SELECT COUNT(j) FROM Job j JOIN j.recruiter r WHERE " +
+           "j.isActive = true AND j.deletedAt IS NULL AND " +
            "r.status = 'ACTIVE' AND r.accountStatus = 'ACTIVE' AND " +
+           "(:activeOnly = false OR j.applicationDeadline IS NULL OR j.applicationDeadline >= :currentDate) AND " +
            "(:searchTerm IS NULL OR " +
            "LOWER(j.title) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
            "LOWER(j.description) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
@@ -155,6 +158,8 @@ public interface JobRepository extends JpaRepository<Job, Long> {
             @Param("jobType") Job.JobType jobType,
             @Param("experienceLevel") Job.ExperienceLevel experienceLevel,
             @Param("status") Job.JobStatus status,
+            @Param("activeOnly") boolean activeOnly,
+            @Param("currentDate") LocalDate currentDate,
             @Param("minPay") BigDecimal minPay,
             @Param("maxPay") BigDecimal maxPay,
             @Param("location") String location,

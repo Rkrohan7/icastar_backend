@@ -82,6 +82,8 @@ public class JobService {
                 filter.getJobType(),
                 filter.getExperienceLevel(),
                 filter.getStatus(),
+                filter.getStatus() == Job.JobStatus.ACTIVE,
+                LocalDate.now(),
                 filter.getMinPay(),
                 filter.getMaxPay(),
                 filter.getLocation(),

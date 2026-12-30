@@ -216,7 +216,7 @@ the deployment's secret configuration, not source control.
 - `GET /api/artists/search` - Search artists
 
 ### Job Management
-- `GET /api/jobs` - Get job posts
+- `GET /api/jobs` - Paginated job listing (defaults: `page=0`, `size=12`, `status=ACTIVE`, `sortBy=createdAt`, `sortDir=desc`); artists only receive active, unexpired jobs
 - `POST /api/jobs` - Create job post
 - `GET /api/jobs/search` - Search jobs
 

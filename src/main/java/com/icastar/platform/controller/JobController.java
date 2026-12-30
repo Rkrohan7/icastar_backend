@@ -62,7 +62,7 @@ public class JobController {
             @Parameter(description = "Search term for job title, description, or company") @RequestParam(required = false) String searchTerm,
             @Parameter(description = "Job type filter") @RequestParam(required = false) Job.JobType jobType,
             @Parameter(description = "Experience level filter") @RequestParam(required = false) Job.ExperienceLevel experienceLevel,
-            @Parameter(description = "Job status filter") @RequestParam(required = false) Job.JobStatus status,
+            @Parameter(description = "Job status filter") @RequestParam(defaultValue = "ACTIVE") Job.JobStatus status,
             @Parameter(description = "Minimum pay range") @RequestParam(required = false) java.math.BigDecimal minPay,
             @Parameter(description = "Maximum pay range") @RequestParam(required = false) java.math.BigDecimal maxPay,
             @Parameter(description = "Location filter") @RequestParam(required = false) String location,
@@ -71,8 +71,8 @@ public class JobController {
             @Parameter(description = "Featured jobs only") @RequestParam(required = false) Boolean isFeatured,
             @Parameter(description = "Required skills (comma-separated)") @RequestParam(required = false) String skills,
             @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Page size") @RequestParam(defaultValue = "10") int size,
-            @Parameter(description = "Sort by field") @RequestParam(defaultValue = "publishedAt") String sortBy,
+            @Parameter(description = "Page size") @RequestParam(defaultValue = "12") int size,
+            @Parameter(description = "Sort by field") @RequestParam(defaultValue = "createdAt") String sortBy,
             @Parameter(description = "Sort direction") @RequestParam(defaultValue = "desc") String sortDir) {
 
         try {
@@ -90,10 +90,12 @@ public class JobController {
             filter.setJobType(jobType);
             filter.setExperienceLevel(experienceLevel);
 
-            // Artists should only see ACTIVE jobs (unless they're admin or recruiter)
-            if (currentUser != null && currentUser.getRole() == com.icastar.platform.entity.User.UserRole.ARTIST) {
+            // Only recruiters and admins may request non-active jobs.
+            if (currentUser == null
+                    || (currentUser.getRole() != com.icastar.platform.entity.User.UserRole.ADMIN
+                    && currentUser.getRole() != com.icastar.platform.entity.User.UserRole.RECRUITER)) {
                 filter.setStatus(Job.JobStatus.ACTIVE);
-                log.info("Artist {} viewing jobs - filtering to ACTIVE jobs only", email);
+                log.info("User {} viewing jobs - filtering to ACTIVE jobs only", email);
             } else {
                 filter.setStatus(status);
             }

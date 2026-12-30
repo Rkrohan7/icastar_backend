@@ -1,5 +1,6 @@
 package com.icastar.platform.service;
 
+import com.icastar.platform.config.CacheNames;
 import com.icastar.platform.dto.superadmin.BulkUploadResponseDto;
 import com.icastar.platform.entity.Job;
 import com.icastar.platform.entity.User;
@@ -9,6 +10,8 @@ import com.opencsv.CSVReader;
 import com.opencsv.exceptions.CsvException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
@@ -54,6 +57,11 @@ public class JobBulkUploadService {
     private static final int COL_START_DATE = 12;
     private static final int COL_RECRUITER_ID = 13;
 
+    @Caching(evict = {
+            @CacheEvict(value = CacheNames.JOBS_ACTIVE, allEntries = true),
+            @CacheEvict(value = CacheNames.JOBS_FEATURED, allEntries = true),
+            @CacheEvict(value = CacheNames.DASHBOARD_STATS, allEntries = true)
+    })
     public BulkUploadResponseDto process(MultipartFile file) {
         BulkUploadResponseDto response = BulkUploadResponseDto.builder()
                 .totalRows(0)
@@ -284,6 +292,9 @@ public class JobBulkUploadService {
             applicationDeadline = parseDate(deadlineStr);
             if (applicationDeadline == null) {
                 response.addError(rowNumber, "applicationDeadline", "Invalid date format: " + deadlineStr + ". Use YYYY-MM-DD");
+                hasError = true;
+            } else if (applicationDeadline.isBefore(LocalDate.now())) {
+                response.addError(rowNumber, "applicationDeadline", "Application deadline cannot be in the past");
                 hasError = true;
             }
         }

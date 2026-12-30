@@ -26,7 +26,7 @@ GET /api/jobs
 - `searchTerm` (optional): Search in job title, description, or requirements
 - `jobType` (optional): Filter by job type (FULL_TIME, PART_TIME, CONTRACT, FREELANCE, INTERNSHIP, PROJECT_BASED)
 - `experienceLevel` (optional): Filter by experience level (ENTRY_LEVEL, MID_LEVEL, SENIOR_LEVEL, EXPERT_LEVEL)
-- `status` (optional): Filter by job status (DRAFT, ACTIVE, PAUSED, CLOSED, CANCELLED)
+- `status` (default: `ACTIVE`): Filter by job status (DRAFT, ACTIVE, PAUSED, CLOSED, CANCELLED). Non-admin/non-recruiter users only receive ACTIVE jobs.
 - `minPay` (optional): Minimum pay range
 - `maxPay` (optional): Maximum pay range
 - `location` (optional): Filter by location
@@ -35,8 +35,8 @@ GET /api/jobs
 - `isFeatured` (optional): Filter featured jobs (true/false)
 - `skills` (optional): Comma-separated list of required skills
 - `page` (default: 0): Page number (0-based)
-- `size` (default: 10): Page size
-- `sortBy` (default: "publishedAt"): Sort field
+- `size` (default: 12): Page size
+- `sortBy` (default: "createdAt"): Sort field
 - `sortDir` (default: "desc"): Sort direction (asc/desc)
 
 ### Postman Curl Commands
@@ -46,6 +46,17 @@ GET /api/jobs
 curl -X GET "http://localhost:8080/api/jobs" \
   -H "Content-Type: application/json"
 ```
+
+#### Get Active Jobs with Pagination
+```bash
+curl -X GET "http://localhost:8080/api/jobs?page=0&size=12&status=ACTIVE&sortBy=createdAt&sortDir=desc" \
+  -H "Content-Type: application/json"
+```
+
+Active job pagination totals include only active jobs that have no application
+deadline or whose deadline has not passed. Inactive and deleted jobs, expired
+jobs, and jobs from inactive recruiters are excluded from both the page and
+`totalElements`.
 
 #### Get Jobs with Filters
 ```bash
